@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Counterfort Wall Designer v3</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,Segoe UI,Roboto,sans-serif;background:#eef1f7;color:#16202f;font-size:14px;line-height:1.45}
+  .topbar{display:flex;justify-content:space-between;align-items:center;padding:12px 20px;background:#101a2c;color:#fff}
+  .topbar h1{font-size:16px}
+  .topbar button{background:#2563eb;color:#fff;border:none;padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:600}
+  .layout{display:grid;grid-template-columns:360px 1fr;gap:16px;padding:16px;max-width:1680px;margin:auto}
+  @media(max-width:1080px){.layout{grid-template-columns:1fr}}
+  .panel{background:#fff;border:1px solid #dde3ee;border-radius:12px;padding:6px 0;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto}
+  @media(max-width:1080px){.panel{position:static;max-height:none}}
+  .group{border-bottom:1px solid #dde3ee;padding:10px 14px 12px}
+  .group:last-child{border-bottom:none}
+  .group h2{font-size:10.5px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#2563eb;margin-bottom:8px}
+  .field{margin-bottom:9px}
+  .field-top{display:flex;justify-content:space-between;margin-bottom:3px}
+  .field label{font-size:12px;color:#3a4760}
+  .field .unit{font-size:10.5px;color:#68738a}
+  .field-row{display:grid;grid-template-columns:1fr 72px;gap:8px;align-items:center}
+  .field-row.full{grid-template-columns:1fr}
+  input[type=range]{-webkit-appearance:none;height:4px;border-radius:2px;background:#dbe3f0;width:100%}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#2563eb;border:2px solid #fff;cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#2563eb;border:2px solid #fff;cursor:pointer}
+  input[type=number]{width:100%;padding:4px 6px;border:1px solid #dde3ee;border-radius:6px;font-size:12px;text-align:right;background:#f8fafd}
+  input[type=number]:focus{outline:none;border-color:#2563eb;background:#fff}
+  .radio-item{display:flex;align-items:center;gap:6px;font-size:12px;color:#3a4760;padding:4px 0;cursor:pointer}
+  .checkbox-item{display:flex;align-items:center;gap:6px;font-size:12px;color:#3a4760;cursor:pointer}
+  .mini-btn{background:#e8efff;color:#2563eb;border:1px solid #b9c6dc;padding:3px 8px;border-radius:5px;font-size:10px;font-weight:600;cursor:pointer;margin-top:4px}
+  .mini-btn:hover{background:#2563eb;color:#fff}
+  .banner{padding:10px 14px;border-radius:10px;margin-bottom:12px;font-size:12.5px;font-weight:500;line-height:1.5}
+  .banner.warn{background:#fdf3e3;color:#8a4a06;border-left:4px solid #b45309}
+  .banner.bad{background:#fdeceb;color:#a01a12;border-left:4px solid #d92d20}
+  .banner.good{background:#e3f7ec;color:#0b6b3a;border-left:4px solid #12924f}
+  .strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+  .chip{background:#fff;border:1px solid #dde3ee;border-left:4px solid #12924f;border-radius:10px;padding:10px 12px}
+  .chip.fail{border-left-color:#d92d20}
+  .chip.warn{border-left-color:#b45309}
+  .chip .k{font-size:9.5px;text-transform:uppercase;letter-spacing:.6px;color:#68738a;font-weight:700}
+  .chip .v{font-size:16px;font-weight:700;margin-top:2px}
+  .chip .t{font-size:10px;font-weight:600;margin-top:1px;color:#12924f}
+  .chip.fail .t{color:#d92d20}
+  .chip.warn .t{color:#b45309}
+  .card{background:#fff;border:1px solid #dde3ee;border-radius:12px;padding:14px;margin-bottom:14px}
+  .card h2{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:#68738a;margin-bottom:8px;font-weight:700}
+  .step{background:#fff;border:1px solid #dde3ee;border-radius:12px;margin-bottom:10px;overflow:hidden}
+  .step-head{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer}
+  .step-head:hover{background:#f7f9fd}
+  .step-num{width:24px;height:24px;border-radius:7px;background:#e8efff;color:#2563eb;display:grid;place-items:center;font-size:11px;font-weight:700}
+  .step-head h3{font-size:13px;font-weight:600;flex:1}
+  .chev{color:#68738a;font-size:11px;transition:transform .2s}
+  .step.closed .chev{transform:rotate(-90deg)}
+  .step-body{padding:4px 14px 12px;border-top:1px solid #dde3ee}
+  .step.closed .step-body{display:none}
+  .row{display:grid;grid-template-columns:200px 1fr 130px;gap:10px;padding:6px 0;border-bottom:1px dashed #eef1f7;font-size:12px}
+  .row:last-child{border-bottom:none}
+  .row-l{color:#43506b}
+  .row-f{font-family:Consolas,monospace;font-size:11px;color:#55617a;word-break:break-word}
+  .row-v{text-align:right;font-weight:700}
+  .row-v .u{font-size:9.5px;color:#68738a;font-weight:400;margin-left:2px}
+  .row.hl{background:#f6f9ff;border-radius:6px;padding:7px;margin:2px -7px}
+  .row.hl .row-v{color:#2563eb;font-size:13px}
+  @media(max-width:720px){.row{grid-template-columns:1fr}.row-v{text-align:left}}
+  .note{margin-top:8px;padding:8px 10px;border-radius:8px;font-size:11.5px;background:#e8efff;color:#1e40af;border-left:3px solid #2563eb}
+  .note.good{background:#e3f7ec;color:#0b6b3a;border-left-color:#12924f}
+  .note.bad{background:#fdeceb;color:#a01a12;border-left-color:#d92d20}
+  .note.warn{background:#fdf3e3;color:#8a4a06;border-left-color:#b45309}
+  #error-banner{display:none;background:#d92d20;color:#fff;padding:10px 16px;font-weight:600;font-size:13px}
+  svg{width:100%;max-height:340px;display:block}
+  .chart-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:11.5px;color:#3a4760}
+  .chart-legend span{display:flex;align-items:center;gap:5px}
+  .lg-dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .lg-line{width:18px;height:2px;display:inline-block}
+  @media print{.panel,#error-banner{display:none}.layout{grid-template-columns:1fr}.step.closed .step-body{display:block}}
+</style>
+</head>
+<body>
+
+<div id="error-banner"></div>
+
+<header class="topbar">
+  <h1>Counterfort Wall Designer v3 — foundation-aware</h1>
+  <button onclick="window.print()">Print / Save PDF</button>
+</header>
+
+<div class="layout">
+  <aside class="panel" id="inputs"></aside>
+  <main>
+    <div id="banners"></div>
+    <div class="strip" id="strip"></div>
+
+    <div class="card" id="chart-card">
+      <h2>Bearing pressure optimiser &mdash; pMax vs base width B</h2>
+      <div id="chart"></div>
+      <div class="chart-legend">
+        <span><span class="lg-line" style="background:#2563eb"></span> pMax</span>
+        <span><span class="lg-line" style="background:#b9c6dc;border-top:1px dashed #b9c6dc"></span> pAvg (floor)</span>
+        <span><span class="lg-line" style="background:#d92d20;border-top:1px dashed #d92d20"></span> SBC</span>
+        <span><span class="lg-dot" style="background:#2563eb"></span> Current B</span>
+        <span><span class="lg-dot" style="background:#12924f"></span> Optimal B</span>
+      </div>
+      <div id="opt-result" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h2>Section through wall</h2>
+      <div id="diagram"></div>
+    </div>
+    <div id="steps"></div>
+  </main>
+</div>
+
+<script>
+window.addEventListener('error', function(ev){
+  var b = document.getElementById('error-banner');
+  b.style.display = 'block';
+  b.textContent = 'ERROR: ' + (ev.error && ev.error.message ? ev.error.message : ev.message);
+  console.error(ev.error || ev.message);
+});
+
+/* ============================================================
+   STATE — updated to your project parameters
+   ============================================================ */
+var P = {
+  /* soil */
+  H:10, gamma:18, phi:30, q:15, sbc:70, mu:0.50,
+  /* materials */
+  fck:30, fy:500, gammaC:25, cover:50,
+  /* geometry */
+  B:9.0, T:1.5, tBase:0.75, tTop:0.30, dBase:1.00, S:3.5, tCF:0.62,
+  /* bars */
+  barStem:24, barHeel:30, barToe:32, barCF:32,
+  /* foundation */
+  foundation:'spread', giDone:false,
+  /* railway + building */
+  axleLoad:245, axleSpacing:1.7, trackSetback:7,
+  g1Setback:12,
+  /* pile */
+  soilType:'clay', cu:30, pileD:0.6, pileL:15, pileRows:2, pileSpacing:2.4,
+  /* project */
+  wallLength:100
+};
+
+/* ============================================================
+   INPUT GROUPS
+   ============================================================ */
+var GROUPS = [
+  { title:'Site & Loading', fields:[
+    {k:'H',     label:'Retained height, H',            unit:'m',     min:4,  max:16, step:0.25},
+    {k:'gamma', label:'Soil unit weight, gamma',       unit:'kN/m3', min:14, max:22, step:0.5},
+    {k:'phi',   label:'Friction angle, phi',           unit:'deg',   min:20, max:42, step:1},
+    {k:'q',     label:'Surcharge, q',                  unit:'kN/m2', min:0,  max:40, step:1,
+     hint:'includes railway + building'},
+    {k:'sbc',   label:'Safe bearing capacity',         unit:'kN/m2', min:50, max:500, step:5},
+    {k:'mu',    label:'Base friction coefficient, mu', unit:'-',     min:0.30,max:0.70,step:0.05}
+  ]},
+  { title:'Railway & Building Surcharge', fields:[
+    {k:'axleLoad',      label:'Railway axle load',       unit:'kN', min:100, max:400, step:5},
+    {k:'axleSpacing',   label:'Axle spacing (bogie)',    unit:'m',  min:1.4, max:2.5, step:0.1},
+    {k:'trackSetback',  label:'Track setback from wall', unit:'m',  min:2,   max:25,  step:0.5},
+    {k:'g1Setback',     label:'G+1 building setback',    unit:'m',  min:3,   max:30,  step:0.5,
+     hint:'surcharge contribution ~3 kN/m2'},
+    {k:'__apply',       label:'Estimate q from railway', type:'button',
+     action:'applyRailwayQ'}
+  ]},
+  { title:'Materials', fields:[
+    {k:'fck',    label:'Concrete grade, fck',    unit:'N/mm2', min:20, max:50, step:5},
+    {k:'fy',     label:'Steel grade, fy',        unit:'N/mm2', min:250,max:600,step:50},
+    {k:'gammaC', label:'Concrete unit weight',   unit:'kN/m3', min:24, max:26, step:0.5},
+    {k:'cover',  label:'Clear cover',            unit:'mm',    min:40, max:75, step:5}
+  ]},
+  { title:'Foundation Type', fields:[
+    {k:'foundation', label:'Foundation', type:'radio', options:[
+      {v:'spread',   l:'Spread footing (counterfort)'},
+      {v:'piled',    l:'Piled counterfort'},
+      {v:'anchored', l:'Anchored secant pile wall'}
+    ]},
+    {k:'giDone', label:'Ground investigation completed', type:'checkbox'}
+  ]},
+  { title:'Wall Geometry', fields:[
+    {k:'B',     label:'Base width, B',          unit:'m', min:5,   max:16, step:0.25},
+    {k:'T',     label:'Toe width',              unit:'m', min:0.5, max:3,  step:0.25},
+    {k:'tBase', label:'Stem thickness at base', unit:'m', min:0.4, max:1.5,step:0.05},
+    {k:'tTop',  label:'Stem thickness at top',  unit:'m', min:0.2, max:0.6,step:0.05},
+    {k:'dBase', label:'Base slab thickness',    unit:'m', min:0.5, max:1.5,step:0.05},
+    {k:'S',     label:'Counterfort spacing',    unit:'m', min:2,   max:6,  step:0.25},
+    {k:'tCF',   label:'Counterfort thickness',  unit:'m', min:0.3, max:1.0,step:0.02},
+    {k:'wallLength', label:'Total wall length', unit:'m', min:10,  max:500,step:5}
+  ]},
+  { title:'Pile Design', visibleWhen:function(p){return p.foundation==='piled';}, fields:[
+    {k:'soilType', label:'Dominant soil', type:'radio', options:[
+      {v:'clay', l:'Clay (alpha-method)'},
+      {v:'sand', l:'Sand (Meyerhof)'}
+    ]},
+    {k:'cu',    label:'Undrained shear strength, cu', unit:'kPa', min:10, max:200, step:5,
+     visibleWhen:function(p){return p.soilType==='clay';}},
+    {k:'pileD', label:'Pile diameter',                unit:'m',   min:0.4,max:1.5,step:0.05},
+    {k:'pileL', label:'Pile length',                  unit:'m',   min:6,  max:40, step:0.5},
+    {k:'pileRows',    label:'Number of pile rows',    unit:'-',   min:1,  max:6,  step:1},
+    {k:'pileSpacing', label:'Spacing along wall',     unit:'m',   min:1,  max:6,  step:0.1}
+  ]},
+  { title:'Bar Diameters', fields:[
+    {k:'barStem', label:'Stem bars',        unit:'mm', min:12, max:32, step:4},
+    {k:'barHeel', label:'Heel slab bars',   unit:'mm', min:12, max:32, step:4},
+    {k:'barToe',  label:'Toe slab bars',    unit:'mm', min:12, max:32, step:4},
+    {k:'barCF',   label:'Counterfort bars', unit:'mm', min:16, max:40, step:4}
+  ]}
+];
+
+/* ============================================================
+   UTILITIES
+   ============================================================ */
+function fmt(v, d){
+  if (d === undefined) d = 2;
+  if (!isFinite(v)) return '--';
+  return Number(v).toFixed(d);
+}
+function row(label, formula, value, unit, hl){
+  unit = unit || ''; hl = hl || false;
+  return '<div class="row' + (hl?' hl':'') + '">' +
+    '<div class="row-l">' + label + '</div>' +
+    '<div class="row-f">' + formula + '</div>' +
+    '<div class="row-v">' + value + '<span class="u">' + unit + '</span></div>' +
+  '</div>';
+}
+function note(txt, cls){ cls = cls || ''; return '<div class="note ' + cls + '">' + txt + '</div>'; }
+function stepHTML(num, title, body){
+  return '<section class="step"><header class="step-head">' +
+    '<span class="step-num">' + num + '</span><h3>' + title + '</h3>' +
+    '<span class="chev">&#9660;</span></header>' +
+    '<div class="step-body">' + body + '</div></section>';
+}
+
+/* ============================================================
+   RAILWAY SURCHARGE HELPER
+   ============================================================ */
+function estimateRailwayQ(p){
+  /* Preliminary Boussinesq-style estimate of equivalent uniform
+     vertical surcharge at the wall face from an axle line load.
+     q_rail = Q / (2 * x)  for x >> H/2 ; conservative for x small. */
+  var x = Math.max(p.trackSetback, 2);
+  var Q = p.axleLoad;
+  var q_rail = Q / (2 * x);
+  /* Building contribution: assume ~3 kN/m2 at 12m for G+1;
+     scales roughly as 1/x^2 beyond 10m */
+  var q_bldg = 3 * Math.pow(Math.max(p.g1Setback, 5) / 12, -1.5);
+  if (q_bldg > 8) q_bldg = 8;
+  return { q_rail:q_rail, q_bldg:q_bldg, q_total:q_rail + q_bldg };
+}
+window.applyRailwayQ = function(){
+  var est = estimateRailwayQ(P);
+  P.q = Math.round(est.q_total);
+  var r = document.getElementById('r_q');
+  var n = document.getElementById('n_q');
+  if (r) r.value = P.q;
+  if (n) n.value = P.q;
+  render();
+};
+
+/* ============================================================
+   FLEXURE + REBAR
+   ============================================================ */
+function flexure(Mu_kNm, b, d, fck, fy){
+  var Mu = Math.max(0, Mu_kNm) * 1e6;
+  var R = Mu / (b*d*d);
+  var Rlim = 0.133 * fck;
+  var inner = 1 - 4.6*R/fck;
+  var under = inner > 0;
+  var pt = under ? (fck/(2*fy))*(1-Math.sqrt(inner))*100 : NaN;
+  var Ast = under ? pt*b*d/100 : NaN;
+  return {Mu:Mu,R:R,Rlim:Rlim,under:under,pt:pt,Ast:Ast};
+}
+function slabBars(AstReq, dia, d){
+  if (!isFinite(AstReq) || AstReq <= 0) AstReq = 1;
+  var a = Math.PI*dia*dia/4;
+  var maxSp = Math.min(300, 3*d);
+  var sp = 1000*a/AstReq;
+  if (sp > maxSp) sp = maxSp;
+  if (sp < 75) sp = 75;
+  sp = Math.floor(sp/10)*10;
+  return {dia:dia, sp:sp, prov:1000*a/sp, txt:'T'+dia+' @ '+sp+' c/c'};
+}
+function cfBars(AstReq, dia){
+  var a = Math.PI*dia*dia/4;
+  var n = Math.max(2, Math.ceil(AstReq/a));
+  return {dia:dia, n:n, prov:n*a, txt:n+' - T'+dia};
+}
+
+/* ============================================================
+   WALL CALCULATION
+   ============================================================ */
+function compute(p){
+  var r = {};
+  var rad = p.phi*Math.PI/180;
+  r.sinPhi = Math.sin(rad);
+  r.Ka = (1-r.sinPhi)/(1+r.sinPhi);
+
+  r.pa = r.Ka*p.gamma*p.H;
+  r.pq = r.Ka*p.q;
+  r.pBase = r.pa + r.pq;
+  r.Pa = 0.5*r.pa*p.H;
+  r.Pq = r.pq*p.H;
+  r.P = r.Pa + r.Pq;
+  r.armA = p.H/3 + p.dBase;
+  r.armQ = p.H/2 + p.dBase;
+  r.Mo = r.Pa*r.armA + r.Pq*r.armQ;
+
+  r.Hd = p.B - p.T - p.tBase;
+  var at = p.tTop, ab = p.tBase;
+  r.xStem = p.T + (at*at + at*ab + ab*ab)/(3*(at+ab));
+
+  r.W1 = p.B*p.dBase*p.gammaC;            r.x1 = p.B/2;
+  r.W2 = p.H*(at+ab)/2*p.gammaC;          r.x2 = r.xStem;
+  r.W3 = r.Hd*p.H*p.gamma;
+  r.W4 = p.q*r.Hd;
+  r.x3 = p.T + p.tBase + r.Hd/2;
+
+  r.V = r.W1 + r.W2 + r.W3 + r.W4;
+  r.Mr = r.W1*r.x1 + r.W2*r.x2 + (r.W3+r.W4)*r.x3;
+
+  r.FOSot = r.Mo > 0 ? r.Mr/r.Mo : 99;
+  r.FOSsl = r.P > 0 ? p.mu*r.V/r.P : 99;
+
+  r.xR = (r.Mr - r.Mo)/r.V;
+  r.e = p.B/2 - r.xR;
+  r.B6 = p.B/6;
+  r.within = Math.abs(r.e) <= r.B6 && r.xR > 0;
+
+  if (r.within){
+    r.pToe  = r.V/p.B*(1 + 6*r.e/p.B);
+    r.pHeel = r.V/p.B*(1 - 6*r.e/p.B);
+  } else {
+    r.pToe = r.xR > 0 ? 2*r.V/(3*r.xR) : Infinity;
+    r.pHeel = 0;
+  }
+  r.pMax = Math.max(r.pToe, r.pHeel);
+  r.pAvg = r.V/p.B;
+
+  /* structural */
+  r.lc = Math.max(0.5, p.S - p.tCF);
+  r.wStem = 1.5*r.pBase;
+  r.Mstem = r.wStem*r.lc*r.lc/12;
+  r.dStem = p.tBase*1000 - p.cover - p.barStem/2;
+  r.stemF = flexure(r.Mstem, 1000, r.dStem, p.fck, p.fy);
+  r.AstStemMin = 0.0012*1000*p.tBase*1000;
+  r.AstStemReq = Math.max(isFinite(r.stemF.Ast)?r.stemF.Ast:0, r.AstStemMin);
+  r.stemBars = slabBars(r.AstStemReq, p.barStem, r.dStem);
+
+  r.netHeel = Math.max(0, (p.gamma*p.H + p.q) - r.pHeel);
+  r.wHeel = 1.5*r.netHeel;
+  r.Mheel = r.wHeel*r.lc*r.lc/12;
+  r.dHeel = p.dBase*1000 - p.cover - p.barHeel/2;
+  r.heelF = flexure(r.Mheel, 1000, r.dHeel, p.fck, p.fy);
+  r.AstHeelMin = 0.0012*1000*p.dBase*1000;
+  r.AstHeelReq = Math.max(isFinite(r.heelF.Ast)?r.heelF.Ast:0, r.AstHeelMin);
+  r.heelBars = slabBars(r.AstHeelReq, p.barHeel, r.dHeel);
+
+  r.netToe = Math.max(0, r.pToe - p.gammaC*p.dBase);
+  r.Mtoe = 1.5*r.netToe*p.T*p.T/2;
+  r.dToe = p.dBase*1000 - p.cover - p.barToe/2;
+  r.toeF = flexure(r.Mtoe, 1000, r.dToe, p.fck, p.fy);
+  r.AstToeMin = 0.0012*1000*p.dBase*1000;
+  r.AstToeReq = Math.max(isFinite(r.toeF.Ast)?r.toeF.Ast:0, r.AstToeMin);
+  r.toeBars = slabBars(r.AstToeReq, p.barToe, r.dToe);
+
+  r.Mcf = p.S*(r.Ka*p.gamma*Math.pow(p.H,3)/6 + r.Ka*p.q*p.H*p.H/2);
+  r.McfU = 1.5*r.Mcf;
+  r.bCF = p.tCF*1000;
+  r.DCF = (p.B - p.T)*1000;
+  r.dCF = r.DCF - p.cover;
+  r.cfF = flexure(r.McfU, r.bCF, r.dCF, p.fck, p.fy);
+  r.AstCFMin = 0.0012*r.bCF*r.DCF;
+  r.AstCFReq = Math.max(isFinite(r.cfF.Ast)?r.cfF.Ast:0, r.AstCFMin);
+  r.cfBarsOut = cfBars(r.AstCFReq, p.barCF);
+
+  r.okOverturn = r.FOSot >= 2.0;
+  r.okSlide = r.FOSsl >= 1.5;
+  r.okBearing = r.pMax <= p.sbc;
+  r.okEcc = r.within;
+  r.spreadViable = r.pAvg <= p.sbc;
+
+  return r;
+}
+
+/* ============================================================
+   PILE CAPACITY
+   ============================================================ */
+function computePile(p, r){
+  var D = p.pileD, L = p.pileL;
+  var A = Math.PI*D*D/4;
+  var Peri = Math.PI*D;
+  var Qs, Qb, alpha=null, method='';
+  if (p.soilType === 'clay'){
+    if (p.cu <= 25) alpha = 0.7;
+    else if (p.cu <= 50) alpha = 0.5;
+    else if (p.cu <= 75) alpha = 0.4;
+    else alpha = 0.3;
+    Qs = alpha*p.cu*Peri*L;
+    Qb = 9*p.cu*A;
+    method = 'alpha-method, alpha=' + alpha;
+  } else {
+    var gam_eff = 10; // kN/m3 submerged effective
+    var sig_avg = gam_eff*L/2;
+    var sig_tip = gam_eff*L;
+    var delta = 0.75*p.phi;
+    var K = 1.0;
+    Qs = K*sig_avg*Math.tan(delta*Math.PI/180)*Peri*L;
+    var Nq = Math.exp(Math.PI*Math.tan(p.phi*Math.PI/180)) *
+             Math.pow(Math.tan(45*Math.PI/180 + p.phi*Math.PI/360), 2);
+    if (Nq > 50) Nq = 50;
+    Qb = Nq*sig_tip*A;
+    method = 'Meyerhof, Nq=' + fmt(Nq,1);
+  }
+  var Q_ult = Qs + Qb;
+  var FOS_pile = 2.5;
+  var Q_allow = Q_ult/FOS_pile;
+
+  var nPerRow = Math.floor(p.wallLength/p.pileSpacing) + 1;
+  var nTotal = nPerRow*p.pileRows;
+  var V_total = r.V*p.wallLength;
+  var capacity_total = nTotal*Q_allow;
+  var nRequired = Math.ceil(V_total/Q_allow);
+  var ratio = capacity_total/V_total;
+  var minSpacing = 2.5*D, maxSpacing = 4.0*D;
+  var spacingOk = p.pileSpacing >= minSpacing && p.pileSpacing <= maxSpacing;
+  var spacingWarn = p.pileSpacing < 2.5*D ? 'too close (< 2.5D)' :
+                    p.pileSpacing > 4.0*D ? 'too wide (> 4D)' : 'OK';
+
+  return {
+    D:D,L:L,A:A,Peri:Peri,
+    Qs:Qs,Qb:Qb,Q_ult:Q_ult,Q_allow:Q_allow,FOS_pile:FOS_pile,
+    alpha:alpha,method:method,
+    nPerRow:nPerRow,nTotal:nTotal,nRequired:nRequired,
+    V_total:V_total,capacity_total:capacity_total,
+    ratio:ratio,spacingOk:spacingOk,spacingWarn:spacingWarn,
+    minSpacing:minSpacing,maxSpacing:maxSpacing
+  };
+}
+
+/* ============================================================
+   CHART + OPTIMISER
+   ============================================================ */
+function sweepB(baseP){
+  var out = [], bMin = 5.0, bMax = 16.0, step = 0.1, b;
+  for (b = bMin; b <= bMax + 1e-9; b += step){
+    b = Math.round(b*10)/10;
+    if (b - baseP.T - baseP.tBase < 0.5) continue;
+    var pp = {}; for (var k in baseP) pp[k] = baseP[k];
+    pp.B = b;
+    var rr = compute(pp);
+    if (!isFinite(rr.pMax) || rr.pMax <= 0 || rr.pMax > 1e5) continue;
+    out.push({B:b, pMax:rr.pMax, pAvg:rr.pAvg, e:rr.e, within:rr.within});
+  }
+  return out;
+}
+function findOptimal(results, sbc){
+  if (!results.length) return null;
+  var i;
+  for (i = 0; i < results.length; i++)
+    if (results[i].within && results[i].pMax <= sbc) return results[i];
+  var best = results[0];
+  for (i = 1; i < results.length; i++)
+    if (results[i].pMax < best.pMax) best = results[i];
+  return best;
+}
+function drawChart(baseP){
+  var results = sweepB(baseP);
+  if (results.length < 2)
+    return {html:'<div class="note warn">Not enough valid geometries to sweep.</div>', opt:null, results:[]};
+
+  var Bmin = results[0].B, Bmax = results[results.length-1].B;
+  var i, pMaxVal = 0;
+  for (i = 0; i < results.length; i++) if (results[i].pMax > pMaxVal) pMaxVal = results[i].pMax;
+  var sbc = baseP.sbc;
+  var yMax = Math.max(pMaxVal*1.05, sbc*1.15);
+  var W = 720, H = 300;
+  var ml = 66, mr = 22, mt = 24, mb = 50;
+  var cw = W-ml-mr, ch = H-mt-mb;
+  function px(b){ return ml + (b-Bmin)/(Bmax-Bmin)*cw; }
+  function py(p){ return mt + ch - (p/yMax)*ch; }
+
+  var s = '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet">';
+  s += '<rect x="'+ml+'" y="'+mt+'" width="'+cw+'" height="'+ch+'" fill="#f8fafd" stroke="#dde3ee"/>';
+  for (i = 0; i <= 5; i++){
+    var yy = mt + ch - i/5*ch, v = i/5*yMax;
+    s += '<line x1="'+ml+'" y1="'+yy+'" x2="'+(ml+cw)+'" y2="'+yy+'" stroke="#eef1f7"/>';
+    s += '<text x="'+(ml-6)+'" y="'+(yy+3)+'" font-size="9" fill="#68738a" text-anchor="end">'+v.toFixed(0)+'</text>';
+  }
+  for (i = 0; i <= 6; i++){
+    var xx = ml + i/6*cw, bv = Bmin + i/6*(Bmax-Bmin);
+    s += '<line x1="'+xx+'" y1="'+mt+'" x2="'+xx+'" y2="'+(mt+ch)+'" stroke="#eef1f7"/>';
+    s += '<text x="'+xx+'" y="'+(mt+ch+14)+'" font-size="9" fill="#68738a" text-anchor="middle">'+bv.toFixed(1)+'</text>';
+  }
+  s += '<text x="'+(ml+cw/2)+'" y="'+(mt+ch+32)+'" font-size="10" fill="#3a4760" text-anchor="middle" font-weight="600">Base width B (m)</text>';
+  s += '<text x="16" y="'+(mt+ch/2)+'" font-size="10" fill="#3a4760" text-anchor="middle" font-weight="600" transform="rotate(-90 16 '+(mt+ch/2)+')">pMax (kN/m2)</text>';
+
+  if (sbc <= yMax){
+    var ys = py(sbc);
+    s += '<line x1="'+ml+'" y1="'+ys+'" x2="'+(ml+cw)+'" y2="'+ys+'" stroke="#d92d20" stroke-width="1.5" stroke-dasharray="6 3"/>';
+    s += '<text x="'+(ml+cw-4)+'" y="'+(ys-4)+'" font-size="9" fill="#d92d20" text-anchor="end" font-weight="700">SBC = '+sbc.toFixed(0)+'</text>';
+  }
+  var pavg = '';
+  for (i = 0; i < results.length; i++) pavg += px(results[i].B)+','+py(results[i].pAvg)+' ';
+  s += '<polyline points="'+pavg+'" fill="none" stroke="#b9c6dc" stroke-width="1" stroke-dasharray="4 3"/>';
+  var pts = '';
+  for (i = 0; i < results.length; i++) pts += px(results[i].B)+','+py(results[i].pMax)+' ';
+  s += '<polyline points="'+pts+'" fill="none" stroke="#2563eb" stroke-width="2.2"/>';
+
+  var currB = baseP.B;
+  if (currB >= Bmin && currB <= Bmax){
+    var currP = null;
+    for (i = 0; i < results.length; i++)
+      if (Math.abs(results[i].B-currB) < 0.11){ currP = results[i].pMax; break; }
+    if (currP === null){
+      var tp = {}; for (var kk in baseP) tp[kk]=baseP[kk];
+      tp.B = currB; currP = compute(tp).pMax;
+    }
+    if (isFinite(currP)){
+      s += '<line x1="'+px(currB)+'" y1="'+mt+'" x2="'+px(currB)+'" y2="'+(mt+ch)+'" stroke="#2563eb" stroke-dasharray="3 3"/>';
+      s += '<circle cx="'+px(currB)+'" cy="'+py(currP)+'" r="5" fill="#2563eb" stroke="#fff" stroke-width="2"/>';
+    }
+  }
+  var opt = findOptimal(results, sbc);
+  if (opt){
+    s += '<line x1="'+px(opt.B)+'" y1="'+mt+'" x2="'+px(opt.B)+'" y2="'+(mt+ch)+'" stroke="#12924f" stroke-dasharray="3 3"/>';
+    s += '<circle cx="'+px(opt.B)+'" cy="'+py(opt.pMax)+'" r="6" fill="#12924f" stroke="#fff" stroke-width="2"/>';
+  }
+  s += '</svg>';
+  return {html:s, opt:opt, results:results};
+}
+
+window.applyOptimalB = function(newB){
+  P.B = newB;
+  var r = document.getElementById('r_B'), n = document.getElementById('n_B');
+  if (r) r.value = newB;
+  if (n) n.value = newB;
+  render();
+};
+
+/* ============================================================
+   SVG DIAGRAM
+   ============================================================ */
+function drawDiagram(p, r){
+  var W = p.B, H = p.H, db = p.dBase, top = -H;
+  var padX = Math.max(W,H)*0.10;
+  var vb = (-padX)+' '+(top-padX*0.8)+' '+(W+2*padX)+' '+((H+db)+padX*1.6);
+  var heelStart = p.T + p.tBase;
+  var pScale = (H*0.30)/Math.max(r.pBase,1);
+  var triW = r.pBase*pScale;
+  var fs = Math.max(W,H)*0.045;
+  var s = '<svg viewBox="'+vb+'" preserveAspectRatio="xMidYMid meet">';
+  s += '<defs><pattern id="h" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="7" stroke="#b9c6dc" stroke-width="1.2"/></pattern></defs>';
+  s += '<rect x="'+heelStart+'" y="'+top+'" width="'+(W-heelStart)+'" height="'+H+'" fill="url(#h)" stroke="#9fb0cc"/>';
+  s += '<line x1="'+heelStart+'" y1="'+top+'" x2="'+(W+padX*0.5)+'" y2="'+top+'" stroke="#7f93b3" stroke-dasharray="5 4"/>';
+  s += '<rect x="0" y="0" width="'+W+'" height="'+db+'" fill="#c9d6ec" stroke="#5d7096" stroke-width="1.4"/>';
+  s += '<polygon points="'+p.T+',0 '+(p.T+p.tBase)+',0 '+(p.T+p.tTop)+','+top+' '+p.T+','+top+'" fill="#aebfe0" stroke="#42557c" stroke-width="1.6"/>';
+  s += '<polygon points="'+heelStart+',0 '+(heelStart+triW)+',0 '+heelStart+','+top+'" fill="rgba(217,45,32,0.14)" stroke="#d92d20" stroke-width="1.3"/>';
+  s += '<text x="'+(heelStart+triW*0.55)+'" y="'+(top*0.42)+'" font-size="'+fs+'" fill="#b3261e" font-weight="600">Ka*gamma*H</text>';
+  s += '<line x1="'+(-padX*0.45)+'" y1="0" x2="'+(-padX*0.45)+'" y2="'+top+'" stroke="#42557c"/>';
+  s += '<text x="'+(-padX*0.60)+'" y="'+(top/2)+'" font-size="'+fs+'" fill="#2b3a55" text-anchor="middle" font-weight="700">H='+fmt(p.H,2)+' m</text>';
+  s += '<line x1="0" y1="'+(db+padX*0.45)+'" x2="'+W+'" y2="'+(db+padX*0.45)+'" stroke="#42557c"/>';
+  s += '<text x="'+(W/2)+'" y="'+(db+padX*0.42)+'" font-size="'+fs+'" fill="#2b3a55" text-anchor="middle" font-weight="700">B='+fmt(p.B,2)+' m</text>';
+  s += '</svg>';
+  return s;
+}
+
+/* ============================================================
+   BANNERS
+   ============================================================ */
+function renderBanners(p, r, pile, chart){
+  var items = [];
+  if (!p.giDone){
+    items.push({type:'warn', text:'<b>No ground investigation on record.</b> SBC = '+p.sbc+' kN/m², phi = '+p.phi+'°, gamma = '+p.gamma+' kN/m³ are <b>assumed</b>. All results below are preliminary and cannot be used for construction until boreholes, SPT/CPT and lab tests confirm these values.'});
+  }
+  if (p.foundation === 'spread' && !r.spreadViable){
+    items.push({type:'bad', text:'<b>Spread footing is NOT viable.</b> Average bearing pressure (pAvg = '+fmt(r.pAvg)+' kN/m²) already exceeds SBC ('+fmt(p.sbc)+' kN/m²) — no base width can fix this. <b>Switch foundation type to Piled counterfort or Anchored secant pile.</b>'});
+  } else if (p.foundation === 'spread' && r.pAvg <= p.sbc && r.pMax > p.sbc && chart.opt){
+    items.push({type:'warn', text:'Max bearing pressure ('+fmt(r.pMax)+' kN/m²) exceeds SBC. See optimiser chart — optimal B = '+fmt(chart.opt.B,2)+' m gives pMax = '+fmt(chart.opt.pMax,1)+' kN/m².'});
+  }
+  if (p.foundation === 'piled' && pile){
+    if (!pile.spacingOk){
+      items.push({type:'warn', text:'Pile spacing '+fmt(p.pileSpacing,2)+' m ('+fmt(p.pileSpacing/p.pileD,1)+'D) is outside the usual 2.5D–4D range. Group effects or arching may reduce capacity.'});
+    }
+    if (pile.ratio < 1.0){
+      items.push({type:'bad', text:'<b>Pile capacity insufficient.</b> Provided '+pile.nTotal+' piles at '+fmt(pile.Q_allow,0)+' kN each give '+fmt(pile.capacity_total,0)+' kN total — required '+fmt(pile.V_total,0)+' kN. Increase D, L, rows, or reduce spacing.'});
+    } else if (pile.ratio < 1.15){
+      items.push({type:'warn', text:'Pile capacity margin is thin ('+fmt((pile.ratio-1)*100,0)+'%). Consider larger piles or tighter spacing for robustness.'});
+    }
+  }
+  if (p.foundation === 'anchored' && !p.giDone){
+    items.push({type:'bad', text:'<b>Anchored secant pile wall needs ground investigation.</b> Anchor bond capacity, corrosion protection class, and wall embedment depth all require borehole + pull-out data before any anchor design can be issued.'});
+  }
+  document.getElementById('banners').innerHTML = items.length
+    ? items.map(function(i){return '<div class="banner '+i.type+'">'+i.text+'</div>';}).join('')
+    : '';
+}
+
+/* ============================================================
+   MAIN RENDER
+   ============================================================ */
+function render(){
+  try {
+    var p = P;
+    var r = compute(p);
+    var pile = p.foundation === 'piled' ? computePile(p, r) : null;
+
+    /* chart (spread only, but harmless for others) */
+    var chart = drawChart(p);
+    if (p.foundation === 'spread'){
+      document.getElementById('chart-card').style.display = '';
+      document.getElementById('chart').innerHTML = chart.html;
+      var optHtml = '';
+      if (chart.opt){
+        var opt = chart.opt;
+        var meets = opt.pMax <= p.sbc;
+        optHtml += '<div class="row hl"><div class="row-l">Optimal base width</div>' +
+          '<div class="row-f">B sweep 5-16 m step 0.1</div>' +
+          '<div class="row-v">'+fmt(opt.B,2)+' m</div></div>' +
+          '<div class="row"><div class="row-l">pMax at optimum</div><div class="row-f">minimum of curve</div><div class="row-v">'+fmt(opt.pMax,1)+' kN/m²</div></div>' +
+          '<div class="row"><div class="row-l">SBC</div><div class="row-f">allowable</div><div class="row-v">'+fmt(p.sbc,0)+' kN/m²</div></div>' +
+          '<div class="row"><div class="row-l">Status</div><div class="row-f">optimum vs SBC</div>' +
+            '<div class="row-v" style="color:'+(meets?'#12924f':'#d92d20')+'">' +
+              (meets?'SBC SATISFIED':'SBC STILL EXCEEDED')+'</div></div>';
+        if (meets){
+          optHtml += '<div style="margin-top:10px"><button onclick="applyOptimalB('+opt.B.toFixed(2)+')" style="background:#12924f;color:#fff;border:none;padding:9px 16px;border-radius:8px;cursor:pointer;font-weight:600;font-size:12.5px">Apply optimal B = '+fmt(opt.B,2)+' m</button></div>';
+        } else {
+          optHtml += '<div class="note bad" style="margin-top:10px">Even the optimal width '+fmt(opt.B,2)+' m gives pMax = '+fmt(opt.pMax,1)+' kN/m² > SBC = '+fmt(p.sbc,0)+'. No spread footing works here.</div>';
+        }
+      }
+      document.getElementById('opt-result').innerHTML = optHtml;
+    } else {
+      document.getElementById('chart-card').style.display = 'none';
+    }
+
+    /* banners */
+    renderBanners(p, r, pile, chart);
+
+    /* status strip (foundation-dependent) */
+    var chips = '';
+    function chip(k,v,t,cls){ return '<div class="chip '+(cls||'')+'"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="t">'+t+'</div></div>'; }
+
+    if (p.foundation === 'spread'){
+      chips += chip('Overturning FOS', fmt(r.FOSot), r.okOverturn?'PASS (>=2.0)':'FAIL (<2.0)', r.okOverturn?'':'fail');
+      chips += chip('Sliding FOS', fmt(r.FOSsl), r.okSlide?'PASS (>=1.5)':'FAIL (<1.5)', r.okSlide?'':'fail');
+      chips += chip('pMax / SBC', fmt(r.pMax)+' / '+p.sbc, r.okBearing?'PASS':'FAIL', r.okBearing?'':'fail');
+      chips += chip('Eccentricity e', fmt(r.e,3)+' m', r.okEcc?'PASS <= B/6':'FAIL', r.okEcc?'':'fail');
+    } else if (p.foundation === 'piled' && pile){
+      chips += chip('Overturning FOS', fmt(r.FOSot), r.okOverturn?'PASS':'FAIL', r.okOverturn?'':'fail');
+      chips += chip('Piles provided', pile.nTotal+' × Ø'+Math.round(pile.D*1000), 'required '+pile.nRequired, pile.nTotal>=pile.nRequired?'':'fail');
+      chips += chip('Capacity ratio', fmt(pile.ratio,2), pile.ratio>=1?'PASS':'FAIL', pile.ratio>=1?'':'fail');
+      chips += chip('Allowable/pile', fmt(pile.Q_allow,0)+' kN', pile.method, '');
+    } else if (p.foundation === 'anchored'){
+      chips += chip('Overturning FOS', fmt(r.FOSot), r.okOverturn?'PASS':'FAIL', r.okOverturn?'':'fail');
+      chips += chip('Anchor capacity', 'needs GI', 'not verifiable', 'fail');
+      chips += chip('Wall embedment', 'needs GI', 'not verifiable', 'fail');
+    }
+    document.getElementById('strip').innerHTML = chips;
+
+    /* diagram */
+    document.getElementById('diagram').innerHTML = drawDiagram(p, r);
+
+    /* steps */
+    var S = [];
+    S.push(stepHTML('01','Rankine active earth pressure coefficient',
+      row('sin(phi)','sin('+p.phi+'°)',fmt(r.sinPhi,4),'') +
+      row('Ka','(1 - sin phi)/(1 + sin phi)',fmt(r.Ka,4),'',true)
+    ));
+    S.push(stepHTML('02','Lateral pressures at base',
+      row('Soil component','Ka*gamma*H',fmt(r.pa),'kN/m²') +
+      row('Surcharge','Ka*q',fmt(r.pq),'kN/m²') +
+      row('Total pressure','pa + pq',fmt(r.pBase),'kN/m²',true)
+    ));
+    S.push(stepHTML('03','Lateral forces and overturning',
+      row('Force from soil','0.5*pa*H',fmt(r.Pa),'kN/m') +
+      row('Force from surcharge','pq*H',fmt(r.Pq),'kN/m') +
+      row('Total thrust P','Pa + Pq',fmt(r.P),'kN/m',true) +
+      row('Overturning moment Mo','Pa*armA + Pq*armQ',fmt(r.Mo),'kNm/m',true)
+    ));
+    S.push(stepHTML('04','Weights and restoring moment',
+      row('Heel width','B - Toe - t_base',fmt(r.Hd,3),'m') +
+      row('Base slab W1','B*d_base*gammaC',fmt(r.W1),'kN/m') +
+      row('Stem W2','H*(tTop+tBase)/2*gammaC',fmt(r.W2),'kN/m') +
+      row('Soil on heel W3','heel*H*gamma',fmt(r.W3),'kN/m') +
+      row('Surcharge on heel W4','q*heel',fmt(r.W4),'kN/m') +
+      row('Total V','W1+W2+W3+W4',fmt(r.V),'kN/m',true) +
+      row('Mr','Σ Wi*xi',fmt(r.Mr),'kNm/m',true)
+    ));
+    S.push(stepHTML('05','Stability checks',
+      row('FOS overturning','Mr/Mo',fmt(r.FOSot),'',true) +
+      note(r.okOverturn?'SAFE':'UNSAFE — widen base', r.okOverturn?'good':'bad') +
+      row('FOS sliding','mu*V/P',fmt(r.FOSsl),'',true) +
+      note(r.okSlide?'SAFE':'UNSAFE — provide shear key or widen base', r.okSlide?'good':'bad')
+    ));
+    S.push(stepHTML('06','Resultant and eccentricity',
+      row('x-bar from toe','(Mr - Mo)/V',fmt(r.xR,3),'m') +
+      row('eccentricity e','B/2 - x-bar',fmt(r.e,3),'m',true) +
+      row('B/6','middle-third limit',fmt(r.B6,3),'m') +
+      note(r.okEcc?'Within middle third':'Outside middle third', r.okEcc?'good':'bad')
+    ));
+
+    if (p.foundation === 'spread'){
+      var s7 = '';
+      if (r.within){
+        s7 += row('Pressure at toe','V/B*(1+6e/B)',fmt(r.pToe),'kN/m²');
+        s7 += row('Pressure at heel','V/B*(1-6e/B)',fmt(r.pHeel),'kN/m²');
+      } else {
+        s7 += row('Pressure at toe (e>B/6)','2V/(3x-bar)',fmt(r.pToe),'kN/m²');
+        s7 += row('Heel','lift-off','0','kN/m²');
+      }
+      s7 += row('Average pressure','V/B',fmt(r.pAvg),'kN/m²');
+      s7 += row('Max pressure','max(pToe,pHeel)',fmt(r.pMax),'kN/m²',true);
+      s7 += row('Allowable SBC','given',fmt(p.sbc),'kN/m²');
+      if (r.spreadViable && r.okBearing)
+        s7 += note('Bearing SAFE', 'good');
+      else if (!r.spreadViable)
+        s7 += note('pAvg = '+fmt(r.pAvg)+' > SBC = '+p.sbc+'. <b>No base width can fix this.</b> Switch to piled or anchored foundation.', 'bad');
+      else
+        s7 += note('pMax > SBC. Use optimiser chart to find best B.', 'bad');
+      S.push(stepHTML('07','Bearing pressure', s7));
+    }
+
+    if (p.foundation === 'piled' && pile){
+      var p1 = '';
+      p1 += row('Pile diameter D','given',fmt(pile.D,2),'m');
+      p1 += row('Pile length L','given',fmt(pile.L,2),'m');
+      p1 += row('Perimeter','π*D',fmt(pile.Peri,3),'m');
+      p1 += row('Cross-section area','π*D²/4',fmt(pile.A,4),'m²');
+      p1 += row('Method', pile.soilType==='clay'?'α-method':'Meyerhof', pile.method,'');
+      if (pile.soilType === 'clay'){
+        p1 += row('Unit shaft resistance','α*cu',fmt(pile.alpha*p.cu,1),'kPa');
+        p1 += row('Shaft capacity Qs','α*cu*π*D*L',fmt(pile.Qs,0),'kN');
+        p1 += row('End bearing Qb','9*cu*A',fmt(pile.Qb,0),'kN');
+      } else {
+        p1 += row('Shaft capacity Qs','K*σv_avg*tan(δ)*π*D*L',fmt(pile.Qs,0),'kN');
+        p1 += row('End bearing Qb','Nq*σv_tip*A',fmt(pile.Qb,0),'kN');
+      }
+      p1 += row('Ultimate capacity Qult','Qs + Qb',fmt(pile.Q_ult,0),'kN',true);
+      p1 += row('FOS on ultimate','standard',fmt(pile.FOS_pile,1),'');
+      p1 += row('Allowable per pile Qallow','Qult / FOS',fmt(pile.Q_allow,0),'kN',true);
+      p1 += row('Rows across wall','given',String(p.pileRows),'');
+      p1 += row('Spacing along wall','given',fmt(p.pileSpacing,2),'m');
+      p1 += row('Piles per row','floor(100/'+fmt(p.pileSpacing,2)+') + 1',String(pile.nPerRow),'');
+      p1 += row('Total piles provided','per row × rows',String(pile.nTotal),'',true);
+      p1 += row('Vertical load (wall length)','V × L_wall',fmt(pile.V_total,0),'kN');
+      p1 += row('Total capacity','n × Qallow',fmt(pile.capacity_total,0),'kN');
+      p1 += row('Piles required','V_total / Qallow',String(pile.nRequired),'',true);
+      p1 += row('Capacity ratio','capacity/load',fmt(pile.ratio,2),'');
+      p1 += row('Spacing / D','ratio',fmt(p.pileSpacing/pile.D,2),'');
+      p1 += note(pile.spacingOk?'Spacing within typical 2.5D–4D range':'Spacing outside typical range: '+pile.spacingWarn,
+                 pile.spacingOk?'good':'warn');
+      p1 += note(pile.ratio>=1 ? 'Total pile capacity sufficient ('+fmt(pile.ratio,2)+'× demand)'
+                               : 'Insufficient capacity — increase D, L, rows or reduce spacing',
+                 pile.ratio>=1?'good':'bad');
+      S.push(stepHTML('07','Pile capacity (per pile and total)', p1));
+    }
+
+    if (p.foundation === 'anchored'){
+      var a1 = '';
+      a1 += row('Wall type','secant pile / diaphragm','anchored','');
+      a1 += row('Anchor rows','typical for H=10 m','2-3','');
+      a1 += row('Anchor inclination','typical','15-25°','');
+      a1 += row('Anchor design bond','from GI', 'needs pull-out tests','');
+      a1 += row('Wall embedment','below base','needs GI','');
+      a1 += note('Anchored walls bypass the bearing problem entirely — lateral load taken by ground anchors. But <b>anchor design cannot proceed without GI</b>: bond capacity, corrosion class and pull-out tests are mandatory. This option is often cheaper than a dense pile group when SBC is very low.', 'warn');
+      S.push(stepHTML('07','Anchored secant pile wall — design notes', a1));
+    }
+
+    S.push(stepHTML('08','Stem design',
+      row('Clear span','S - tCF',fmt(r.lc,3),'m') +
+      row('Factored pressure','1.5*pBase',fmt(r.wStem),'kN/m²') +
+      row('Support moment','w*l²/12',fmt(r.Mstem),'kNm/m',true) +
+      row('Effective depth','tBase*1000 - cover - bar/2',fmt(r.dStem,0),'mm') +
+      row('Ast from bending','pt*b*d/100',isFinite(r.stemF.Ast)?fmt(r.stemF.Ast,0):'over-reinf','mm²/m') +
+      row('Ast minimum','0.12%*b*D',fmt(r.AstStemMin,0),'mm²/m') +
+      row('Ast required','max',fmt(r.AstStemReq,0),'mm²/m',true) +
+      row('Provide','earth face',r.stemBars.txt,'('+fmt(r.stemBars.prov,0)+')',true)
+    ));
+    S.push(stepHTML('09','Heel slab design',
+      row('Net downward pressure','(γH+q) - p_heel',fmt(r.netHeel),'kN/m²') +
+      row('Factored','1.5*net',fmt(r.wHeel),'kN/m²') +
+      row('Design moment','w*l²/12',fmt(r.Mheel),'kNm/m',true) +
+      row('Ast required','max(bending, 0.12%)',fmt(r.AstHeelReq,0),'mm²/m',true) +
+      row('Provide (top)','main',r.heelBars.txt,'('+fmt(r.heelBars.prov,0)+')',true)
+    ));
+    S.push(stepHTML('10','Toe slab design',
+      row('Net upward pressure','pToe - γc*dBase',fmt(r.netToe),'kN/m²') +
+      row('Design moment','1.5*net*T²/2',fmt(r.Mtoe),'kNm/m',true) +
+      row('Ast required','max(bending, 0.12%)',fmt(r.AstToeReq,0),'mm²/m',true) +
+      row('Provide (bottom)','main',r.toeBars.txt,'('+fmt(r.toeBars.prov,0)+')',true)
+    ));
+    S.push(stepHTML('11','Counterfort design',
+      row('Counterfort moment','S*(Ka*γ*H³/6 + Ka*q*H²/2)',fmt(r.Mcf),'kNm',true) +
+      row('Factored Mu','1.5*Mcf',fmt(r.McfU),'kNm',true) +
+      row('Ast required','max(bending, 0.12%)',fmt(r.AstCFReq,0),'mm²',true) +
+      row('Provide (vertical)','earth face',r.cfBarsOut.txt,'('+fmt(r.cfBarsOut.prov,0)+')',true) +
+      note('Simplified rectangular section. Consider T-section with stem flange in detailed design.', 'warn')
+    ));
+
+    S.push(stepHTML('12','Design summary',
+      row('Foundation', 'selected', p.foundation, '', true) +
+      row('Stem earth face', 'main', r.stemBars.txt, '') +
+      row('Stem front face', 'temp/shrinkage', 'T12 @ 300 c/c', '') +
+      row('Heel top', 'main', r.heelBars.txt, '') +
+      row('Toe bottom', 'main', r.toeBars.txt, '') +
+      row('Counterfort vertical', 'main', r.cfBarsOut.txt, '') +
+      row('Counterfort ties', 'stem ↔ heel', 'T16 @ 150 c/c', '') +
+      (pile ? row('Piles', 'provided', pile.nTotal+' × Ø'+Math.round(pile.D*1000)+' × '+pile.L+' m', '') : '') +
+      note('Drainage: 75 mm weep holes @ 1-1.5 m c/c both ways + 300 mm gravel blanket + filter behind heel.', 'warn') +
+      note(!p.giDone ? '<b>Ground investigation outstanding.</b> This design is a preliminary sizing only.' : '<b>GI confirmed.</b> Verify parameters against site data before finalising.',
+           !p.giDone ? 'bad' : 'good')
+    ));
+
+    document.getElementById('steps').innerHTML = S.join('');
+  } catch (err){
+    document.getElementById('steps').innerHTML =
+      '<div class="note bad" style="padding:16px"><b>Calculation error:</b> ' +
+      (err && err.message ? err.message : 'unknown') + '</div>';
+    console.error(err);
+  }
+}
+
+/* ============================================================
+   BUILD INPUTS
+   ============================================================ */
+function buildInputs(){
+  var host = document.getElementById('inputs');
+  var html = '';
+  GROUPS.forEach(function(g, gi){
+    var visible = g.visibleWhen ? g.visibleWhen(P) : true;
+    html += '<div class="group" id="grp_'+gi+'"'+(visible?'':' style="display:none"')+'><h2>'+g.title+'</h2>';
+    g.fields.forEach(function(f){
+      var fVisible = f.visibleWhen ? f.visibleWhen(P) : true;
+      if (!fVisible) return;
+
+      if (f.type === 'radio'){
+        html += '<div class="field"><label>'+f.label+'</label>';
+        f.options.forEach(function(o){
+          html += '<label class="radio-item"><input type="radio" name="'+f.k+'" value="'+o.v+'"'+(P[f.k]===o.v?' checked':'')+'> '+o.l+'</label>';
+        });
+        html += '</div>';
+      } else if (f.type === 'checkbox'){
+        html += '<div class="field"><label class="checkbox-item"><input type="checkbox" id="n_'+f.k+'"'+(P[f.k]?' checked':'')+'> '+f.label+'</label></div>';
+      } else if (f.type === 'button'){
+        html += '<div class="field"><button class="mini-btn" onclick="'+f.action+'()">'+f.label+'</button></div>';
+      } else {
+        var hint = f.hint ? '<div style="font-size:10px;color:#68738a;margin-top:2px">'+f.hint+'</div>' : '';
+        html += '<div class="field">' +
+          '<div class="field-top"><label for="n_'+f.k+'">'+f.label+'</label><span class="unit">'+f.unit+'</span></div>' +
+          '<div class="field-row">' +
+            '<input type="range" id="r_'+f.k+'" min="'+f.min+'" max="'+f.max+'" step="'+f.step+'" value="'+P[f.k]+'">' +
+            '<input type="number" id="n_'+f.k+'" min="'+f.min+'" max="'+f.max+'" step="'+f.step+'" value="'+P[f.k]+'">' +
+          '</div>'+hint+'</div>';
+      }
+    });
+    html += '</div>';
+  });
+  host.innerHTML = html;
+
+  GROUPS.forEach(function(g, gi){
+    g.fields.forEach(function(f){
+      if (f.type === 'radio'){
+        document.querySelectorAll('input[name="'+f.k+'"]').forEach(function(inp){
+          inp.addEventListener('change', function(e){
+            P[f.k] = e.target.value;
+            rebuildInputs(); // foundation changes which groups show
+            render();
+          });
+        });
+      } else if (f.type === 'checkbox'){
+        var el = document.getElementById('n_'+f.k);
+        if (el) el.addEventListener('change', function(e){
+          P[f.k] = e.target.checked;
+          render();
+        });
+      } else if (f.type !== 'button' && f.k !== '__apply'){
+        var slider = document.getElementById('r_'+f.k);
+        var number = document.getElementById('n_'+f.k);
+        if (!slider || !number) return;
+        (function(k, mn, mx){
+          function apply(v){
+            v = parseFloat(v);
+            if (isNaN(v)) return;
+            if (v < mn) v = mn;
+            if (v > mx) v = mx;
+            P[k] = v;
+            slider.value = v;
+            number.value = v;
+            render();
+          }
+          slider.addEventListener('input', function(e){ apply(e.target.value); });
+          number.addEventListener('input', function(e){
+            var v = parseFloat(e.target.value);
+            if (!isNaN(v)){ P[k] = v; slider.value = v; render(); }
+          });
+          number.addEventListener('blur', function(e){ apply(e.target.value); });
+        })(f.k, f.min, f.max);
+      }
+    });
+  });
+}
+
+function rebuildInputs(){ buildInputs(); }
+
+document.getElementById('steps').addEventListener('click', function(e){
+  var h = e.target.closest ? e.target.closest('.step-head') : null;
+  if (h){
+    var s = h.parentElement;
+    if (s.classList.contains('closed')) s.classList.remove('closed');
+    else s.classList.add('closed');
+  }
+});
+
+try {
+  buildInputs();
+  render();
+} catch (err){
+  var b = document.getElementById('error-banner');
+  b.style.display = 'block';
+  b.textContent = 'INIT ERROR: ' + err.message;
+  console.error(err);
+}
+</script>
+</body>
+</html>
